@@ -1,0 +1,683 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>抖音自动点赞收藏工具 Pro</title>
+<style>
+  :root {
+    --primary: #4f6ef7;
+    --success: #22c55e;
+    --danger: #ef4444;
+    --dark: #1e293b;
+    --muted: #64748b;
+    --surface: #ffffff;
+    --bg: #f0f2f5;
+    --dy: #fe2c55;
+    --amber: #f59e0b;
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    padding: 24px 12px 40px;
+    background: var(--bg);
+    color: var(--dark);
+    font-family: "Microsoft YaHei UI", "Microsoft YaHei", "PingFang SC", system-ui, sans-serif;
+    font-size: 14px;
+  }
+  .app {
+    max-width: 620px;
+    margin: 0 auto;
+    background: var(--surface);
+    border-radius: 16px;
+    overflow: hidden;
+    box-shadow: 0 10px 40px rgba(30, 41, 59, 0.12);
+  }
+
+  /* ── 顶部 Banner ── */
+  .banner {
+    position: relative;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    padding: 16px 20px 16px 24px;
+    background: var(--surface);
+    border-bottom: 1px solid #eef1f6;
+  }
+  .banner::before {
+    content: "";
+    position: absolute;
+    left: 0; top: 0; bottom: 0;
+    width: 4px;
+    background: var(--dy);
+  }
+  .banner h1 {
+    margin: 0 0 4px;
+    font-size: 19px;
+    font-weight: 700;
+    letter-spacing: 0.2px;
+  }
+  .banner p {
+    margin: 0;
+    font-size: 12px;
+    color: #94a3b8;
+  }
+  .badge {
+    flex-shrink: 0;
+    font-size: 11px;
+    font-weight: 700;
+    color: var(--dy);
+    background: #fff0f3;
+    border: 1px solid #ffd6de;
+    border-radius: 999px;
+    padding: 4px 10px;
+  }
+
+  main { padding: 16px 20px 4px; }
+
+  /* ── 卡片 ── */
+  fieldset.card {
+    border: 1px solid #e5eaf2;
+    border-radius: 12px;
+    margin: 0 0 12px;
+    padding: 10px 16px 16px;
+    background: var(--surface);
+  }
+  fieldset.card legend {
+    padding: 0 8px;
+    font-size: 14px;
+    font-weight: 700;
+    color: var(--dark);
+  }
+  .hint {
+    margin: 2px 0 12px;
+    font-size: 12px;
+    color: var(--muted);
+    line-height: 1.6;
+  }
+  .hidden { display: none; }
+
+  /* ── 单选 ── */
+  .radio-row {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 12px 26px;
+  }
+  .radio-row label {
+    display: inline-flex;
+    align-items: center;
+    gap: 7px;
+    cursor: pointer;
+    font-size: 14px;
+    user-select: none;
+  }
+  .radio-row input[type="radio"] {
+    width: 16px;
+    height: 16px;
+    accent-color: var(--dy);
+    cursor: pointer;
+  }
+
+  /* ── 坐标行 ── */
+  .coord-row {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 8px;
+  }
+  .coord-row .unit {
+    font-size: 14px;
+    font-weight: 700;
+  }
+  .coord-row .gap { width: 10px; }
+
+  /* ── 输入框 ── */
+  input.text {
+    width: 84px;
+    padding: 8px 10px;
+    font-family: Consolas, "Courier New", monospace;
+    font-size: 14px;
+    color: var(--dark);
+    text-align: center;
+    border: 1px solid #d8e0ea;
+    border-radius: 8px;
+    outline: none;
+    transition: border-color 0.15s, box-shadow 0.15s;
+  }
+  input.text:focus {
+    border-color: var(--primary);
+    box-shadow: 0 0 0 3px rgba(79, 110, 247, 0.15);
+  }
+  input.text.tracking {
+    border-color: var(--amber);
+    box-shadow: 0 0 0 3px rgba(245, 158, 11, 0.18);
+    animation: blink 1s ease-in-out infinite;
+  }
+  @keyframes blink {
+    50% { box-shadow: 0 0 0 5px rgba(245, 158, 11, 0.08); }
+  }
+
+  /* ── 按钮 ── */
+  .btn {
+    border: none;
+    border-radius: 10px;
+    padding: 11px 22px;
+    font-family: inherit;
+    font-size: 14px;
+    font-weight: 700;
+    cursor: pointer;
+    transition: background 0.15s, transform 0.05s, opacity 0.15s;
+  }
+  .btn:active { transform: translateY(1px); }
+  .btn:disabled { opacity: 0.5; cursor: not-allowed; }
+  .btn-start {
+    color: #fff;
+    background: var(--success);
+    box-shadow: 0 4px 12px rgba(34, 197, 94, 0.28);
+  }
+  .btn-start:not(:disabled):hover { background: #16a34a; }
+  .btn-stop {
+    color: #fff;
+    background: var(--danger);
+    box-shadow: 0 4px 12px rgba(239, 68, 68, 0.25);
+  }
+  .btn-stop:not(:disabled):hover { background: #dc2626; }
+  .btn-outline {
+    color: var(--primary);
+    background: #fff;
+    border: 1px solid var(--primary);
+    padding: 9px 18px;
+    font-weight: 600;
+    border-radius: 9px;
+  }
+  .btn-outline:hover { background: #eef2ff; }
+  .btn-row {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 12px;
+  }
+
+  /* ── 执行流 ── */
+  .flow {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 6px;
+    margin-top: 14px;
+    padding-top: 12px;
+    border-top: 1px dashed #e5eaf2;
+  }
+  .flow .label {
+    font-size: 12px;
+    color: var(--muted);
+    margin-right: 4px;
+  }
+  .step {
+    font-size: 12px;
+    color: #94a3b8;
+    background: #f1f5f9;
+    border: 1px solid #e2e8f0;
+    border-radius: 999px;
+    padding: 4px 10px;
+    transition: all 0.18s;
+  }
+  .step.active {
+    color: #fff;
+    background: var(--dy);
+    border-color: var(--dy);
+    box-shadow: 0 2px 8px rgba(254, 44, 85, 0.35);
+    transform: translateY(-1px);
+  }
+  .step.skip { opacity: 0.35; }
+
+  /* ── 状态栏 ── */
+  .statusbar {
+    display: flex;
+    align-items: center;
+    gap: 9px;
+    padding: 12px 14px;
+    margin-bottom: 12px;
+    background: #f8fafc;
+    border: 1px solid #e2e8f0;
+    border-radius: 10px;
+    font-size: 13px;
+    font-weight: 700;
+    color: #334155;
+    min-height: 44px;
+  }
+  .dot {
+    flex-shrink: 0;
+    width: 10px;
+    height: 10px;
+    border-radius: 50%;
+    background: #94a3b8;
+    transition: background 0.2s, box-shadow 0.2s;
+  }
+  .dot.running { box-shadow: 0 0 0 4px rgba(34, 197, 94, 0.18); }
+  .dot.tracking { box-shadow: 0 0 0 4px rgba(245, 158, 11, 0.18); }
+
+  /* ── 操作指南 ── */
+  .guide-row {
+    display: flex;
+    align-items: baseline;
+    gap: 10px;
+    padding: 7px 10px;
+    border-radius: 6px;
+    font-size: 13px;
+    line-height: 1.5;
+  }
+  .guide-row:nth-child(odd) { background: #f1f5f9; }
+  .guide-row .key {
+    flex-shrink: 0;
+    width: 64px;
+    font-family: Consolas, "Courier New", monospace;
+    font-weight: 700;
+    color: var(--dy);
+  }
+  .guide-row .gtitle {
+    flex-shrink: 0;
+    width: 76px;
+    font-weight: 700;
+    color: var(--dark);
+  }
+  .guide-row .gdesc { color: var(--muted); }
+
+  /* ── 底部 ── */
+  footer {
+    padding: 4px 20px 14px;
+    text-align: right;
+    font-size: 11px;
+    color: #c0c8d4;
+  }
+  footer .note {
+    display: block;
+    margin-top: 3px;
+    color: #b6c0cd;
+    font-size: 10px;
+  }
+
+  /* ── Toast ── */
+  #toast {
+    position: fixed;
+    left: 50%;
+    bottom: 30px;
+    transform: translate(-50%, 16px);
+    padding: 10px 18px;
+    background: #1e293b;
+    color: #fff;
+    font-size: 13px;
+    border-radius: 9px;
+    box-shadow: 0 8px 24px rgba(15, 23, 42, 0.3);
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity 0.25s, transform 0.25s;
+    z-index: 99;
+    max-width: 86vw;
+  }
+  #toast.show {
+    opacity: 1;
+    transform: translate(-50%, 0);
+  }
+</style>
+</head>
+<body>
+<div class="app">
+  <header class="banner">
+    <div>
+      <h1>🎵 抖音自动点赞收藏工具 Pro</h1>
+      <p>点击视频区获取焦点 → Z键点赞 → 点击收藏按钮 → ↓键切视频</p>
+    </div>
+    <span class="badge">Web 演示版</span>
+  </header>
+
+  <main>
+    <!-- ① 运行模式 -->
+    <fieldset class="card">
+      <legend>🎯 运行模式</legend>
+      <p class="hint">选择对每个作品执行的操作类型（切换后页面自动伸缩适配）</p>
+      <div class="radio-row">
+        <label><input type="radio" name="mode" value="like"> 👍 仅点赞</label>
+        <label><input type="radio" name="mode" value="favorite"> ⭐ 仅收藏</label>
+        <label><input type="radio" name="mode" value="both" checked> 👍+⭐ 同时点赞和收藏</label>
+      </div>
+    </fieldset>
+
+    <!-- ② 点赞区域坐标 -->
+    <fieldset class="card" id="cardLike">
+      <legend>👍 点赞区域坐标（确保键盘焦点）</legend>
+      <p class="hint">点击「追踪点赞区」→ 鼠标移到视频画面任意位置 → 按 Enter 锁定</p>
+      <div class="coord-row">
+        <button class="btn btn-outline" id="btnTrackLike">🎯 追踪点赞区</button>
+        <span class="gap"></span>
+        <span class="unit">X</span>
+        <input class="text" id="likeX" type="text" inputmode="numeric" value="0">
+        <span class="unit">Y</span>
+        <input class="text" id="likeY" type="text" inputmode="numeric" value="0">
+      </div>
+    </fieldset>
+
+    <!-- ③ 收藏按钮坐标 -->
+    <fieldset class="card" id="cardFav">
+      <legend>⭐ 收藏按钮坐标</legend>
+      <p class="hint">点击「追踪收藏区」→ 鼠标移到收藏⭐按钮 → 按 Enter 锁定（不触发点击）</p>
+      <div class="coord-row">
+        <button class="btn btn-outline" id="btnTrackFav">🎯 追踪收藏区</button>
+        <span class="gap"></span>
+        <span class="unit">X</span>
+        <input class="text" id="favX" type="text" inputmode="numeric" value="0">
+        <span class="unit">Y</span>
+        <input class="text" id="favY" type="text" inputmode="numeric" value="0">
+      </div>
+    </fieldset>
+
+    <!-- ④ 切换间隔 -->
+    <fieldset class="card" id="cardInterval">
+      <legend>⚙️ 视频切换间隔</legend>
+      <p class="hint">每个作品停留的时间，足够看完 + 点赞收藏后再切下一个</p>
+      <div class="coord-row">
+        <span class="unit">切换间隔</span>
+        <input class="text" id="interval" type="text" inputmode="decimal" value="3.0" style="width:100px;">
+        <span style="font-size:13px;color:var(--muted);">秒 / 作品</span>
+      </div>
+    </fieldset>
+
+    <!-- ⑤ 任务控制 -->
+    <fieldset class="card">
+      <legend>🎮 任务控制</legend>
+      <div class="btn-row">
+        <button class="btn btn-start" id="btnStart">▶ 启动任务</button>
+        <button class="btn btn-stop" id="btnStop">■ 立即停止&nbsp;&nbsp;(Ctrl+Shift+X)</button>
+      </div>
+      <div class="flow" id="flow">
+        <span class="label">执行流</span>
+        <span class="step" data-step="1">① 点击视频区</span>
+        <span class="step" data-step="2">② Z 键点赞</span>
+        <span class="step" data-step="3">③ 点击收藏</span>
+        <span class="step" data-step="4">④ ↓ 切下一个</span>
+      </div>
+    </fieldset>
+
+    <!-- 状态栏 -->
+    <div class="statusbar">
+      <span class="dot" id="dot"></span>
+      <span id="statusText">程序就绪</span>
+    </div>
+
+    <!-- 操作指南 -->
+    <fieldset class="card">
+      <legend>📖 操作指南 &amp; 快捷键</legend>
+      <div class="guide-row"><span class="key">①</span><span class="gtitle">打开作品</span><span class="gdesc">在浏览器打开抖音博主首页，点开任意一个作品</span></div>
+      <div class="guide-row"><span class="key">②</span><span class="gtitle">捕获坐标</span><span class="gdesc">按模式追踪点赞区/收藏区 → 鼠标移至目标 → Enter 锁定</span></div>
+      <div class="guide-row"><span class="key">③</span><span class="gtitle">选择模式</span><span class="gdesc">勾选「仅点赞」「仅收藏」或「同时点赞和收藏」</span></div>
+      <div class="guide-row"><span class="key">④</span><span class="gtitle">启动任务</span><span class="gdesc">点击启动，程序点击视频区 → Z键点赞 → 点收藏 → 等间隔 → ↓切下一个</span></div>
+      <div class="guide-row"><span class="key">Enter</span><span class="gtitle">锁定坐标</span><span class="gdesc">追踪模式下按 Enter 锁定当前鼠标位置（不触发页面点击）</span></div>
+      <div class="guide-row"><span class="key">Ctrl+</span><span class="gtitle">Shift+X</span><span class="gdesc">全局停止热键，不干扰抖音全屏(ESC)和开发者工具(F12)</span></div>
+      <div class="guide-row"><span class="key">Q</span><span class="gtitle">取消追踪</span><span class="gdesc">追踪模式下按 Q 取消坐标捕获</span></div>
+    </fieldset>
+  </main>
+
+  <footer>
+    Made with ❤️ · Douyin Auto Bot Pro v2.0
+    <span class="note">界面演示：坐标基于浏览器屏幕坐标，实际鼠标自动化由 Python 脚本执行</span>
+  </footer>
+</div>
+
+<div id="toast"></div>
+
+<script>
+(function () {
+  "use strict";
+
+  /* ── DOM ── */
+  const dot            = document.getElementById("dot");
+  const statusText     = document.getElementById("statusText");
+  const cardLike       = document.getElementById("cardLike");
+  const cardFav        = document.getElementById("cardFav");
+  const likeXInput     = document.getElementById("likeX");
+  const likeYInput     = document.getElementById("likeY");
+  const favXInput      = document.getElementById("favX");
+  const favYInput      = document.getElementById("favY");
+  const intervalInput  = document.getElementById("interval");
+  const btnTrackLike   = document.getElementById("btnTrackLike");
+  const btnTrackFav    = document.getElementById("btnTrackFav");
+  const btnStart       = document.getElementById("btnStart");
+  const btnStop        = document.getElementById("btnStop");
+  const toastEl        = document.getElementById("toast");
+  const steps          = Array.from(document.querySelectorAll(".step"));
+
+  /* ── 状态 ── */
+  const state = {
+    mode: "both",
+    captureTarget: null,   // "like" | "favorite" | null
+    running: false,
+    count: 0,
+    token: 0
+  };
+  let toastTimer = null;
+
+  /* ── 工具 ── */
+  const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+  const MODE_LABEL = { like: "仅点赞", favorite: "仅收藏", both: "点赞+收藏" };
+
+  function toast(msg) {
+    toastEl.textContent = msg;
+    toastEl.classList.add("show");
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(() => toastEl.classList.remove("show"), 2200);
+  }
+
+  function setStatus(text, color) {
+    statusText.textContent = text;
+    dot.style.background = color;
+    dot.className = "dot";
+    if (color === "#22c55e") dot.classList.add("running");
+    if (color === "#f59e0b") dot.classList.add("tracking");
+  }
+
+  function setStep(n) {
+    steps.forEach((el) => el.classList.toggle("active", Number(el.dataset.step) === n));
+  }
+
+  function clearTrackingStyles() {
+    [likeXInput, likeYInput, favXInput, favYInput].forEach((el) => el.classList.remove("tracking"));
+  }
+
+  /* ── 模式切换：显示/隐藏坐标卡片 ── */
+  function applyModeLayout(mode) {
+    state.mode = mode;
+    cardLike.classList.toggle("hidden", mode === "favorite");
+    cardFav.classList.toggle("hidden", mode === "like");
+    // 刷新执行流可执行步骤
+    steps.forEach((el) => {
+      const n = Number(el.dataset.step);
+      const skip = (mode === "like" && n === 3) || (mode === "favorite" && (n === 1 || n === 2));
+      el.classList.toggle("skip", skip);
+    });
+  }
+
+  document.querySelectorAll('input[name="mode"]').forEach((radio) => {
+    radio.addEventListener("change", () => applyModeLayout(radio.value));
+  });
+
+  /* ── 坐标追踪 ── */
+  function startCapture(target) {
+    if (state.running) {
+      toast("请先停止正在运行的任务！");
+      return;
+    }
+    state.captureTarget = target;
+    clearTrackingStyles();
+    if (target === "like") {
+      likeXInput.classList.add("tracking");
+      likeYInput.classList.add("tracking");
+      setStatus("🖱️ 追踪点赞区：移动鼠标到视频画面上 → 按 Enter 锁定", "#f59e0b");
+    } else {
+      favXInput.classList.add("tracking");
+      favYInput.classList.add("tracking");
+      setStatus("🖱️ 追踪收藏区：移动鼠标到收藏⭐按钮上 → 按 Enter 锁定", "#f59e0b");
+    }
+  }
+
+  function lockCapture() {
+    if (!state.captureTarget) return;
+    const target = state.captureTarget;
+    state.captureTarget = null;
+    clearTrackingStyles();
+    if (target === "like") {
+      setStatus("✅ 点赞区域坐标锁定成功 X:" + likeXInput.value + " Y:" + likeYInput.value, "#fe2c55");
+    } else {
+      setStatus("✅ 收藏按钮坐标锁定成功 X:" + favXInput.value + " Y:" + favYInput.value, "#f59e0b");
+    }
+  }
+
+  function cancelCapture() {
+    state.captureTarget = null;
+    clearTrackingStyles();
+    setStatus("已取消坐标追踪", "#94a3b8");
+  }
+
+  btnTrackLike.addEventListener("click", () => startCapture("like"));
+  btnTrackFav.addEventListener("click", () => startCapture("favorite"));
+
+  // 实时追踪鼠标屏幕坐标（模拟桌面坐标）
+  document.addEventListener("mousemove", (e) => {
+    if (!state.captureTarget) return;
+    if (state.captureTarget === "like") {
+      likeXInput.value = e.screenX;
+      likeYInput.value = e.screenY;
+    } else {
+      favXInput.value = e.screenX;
+      favYInput.value = e.screenY;
+    }
+  });
+
+  /* ── 键盘监听 ── */
+  document.addEventListener("keydown", (e) => {
+    // Ctrl+Shift+X 强制停止
+    if (e.ctrlKey && e.shiftKey && (e.key === "x" || e.key === "X")) {
+      e.preventDefault();
+      if (state.running) {
+        stopTask();
+      } else {
+        toast("当前没有运行中的任务");
+      }
+      return;
+    }
+    if (!state.captureTarget) return;
+
+    if (e.key === "Enter") {
+      e.preventDefault();
+      lockCapture();
+    } else if (e.key === "q" || e.key === "Q") {
+      cancelCapture();
+    }
+  });
+
+  /* ── 任务控制 ── */
+  function startTask() {
+    if (state.captureTarget) {
+      toast("请先按 Enter 锁定坐标，关闭追踪后再启动！");
+      return;
+    }
+
+    const mode = state.mode;
+    const interval = parseFloat(intervalInput.value);
+    const likeX = parseInt(likeXInput.value, 10) || 0;
+    const likeY = parseInt(likeYInput.value, 10) || 0;
+    const favX = parseInt(favXInput.value, 10) || 0;
+    const favY = parseInt(favYInput.value, 10) || 0;
+
+    if (!isFinite(interval) || isNaN(likeX) || isNaN(likeY) || isNaN(favX) || isNaN(favY)) {
+      toast("坐标、间隔必须填写数字！");
+      return;
+    }
+    if (interval < 1) {
+      toast("切换间隔不能小于 1 秒，防止风控");
+      return;
+    }
+    if ((mode === "like" || mode === "both") && likeX === 0 && likeY === 0) {
+      toast("点赞模式需要先捕获「点赞区域坐标」（视频画面上的任意点）！");
+      return;
+    }
+    if ((mode === "favorite" || mode === "both") && favX === 0 && favY === 0) {
+      toast("收藏模式需要先捕获「收藏按钮坐标」！");
+      return;
+    }
+    if (state.running) {
+      toast("任务正在运行中，无需重复启动");
+      return;
+    }
+
+    state.running = true;
+    state.count = 0;
+    state.token += 1;
+    btnStart.disabled = true;
+    setStatus("🚀 任务运行中 · 模式: " + MODE_LABEL[mode] + " · 间隔: " + interval + "s", "#22c55e");
+    taskLoop(state.token, mode, interval);
+  }
+
+  async function taskLoop(token, mode, interval) {
+    while (state.running && token === state.token) {
+      // ① 点击视频区域确保焦点
+      if (mode === "like" || mode === "both") {
+        setStep(1);
+        await sleep(200);
+        if (!state.running || token !== state.token) break;
+        // ② Z 键点赞
+        setStep(2);
+        await sleep(150);
+      }
+      if (!state.running || token !== state.token) break;
+
+      // ③ 点击收藏
+      if (mode === "favorite" || mode === "both") {
+        setStep(3);
+        await sleep(150);
+      }
+      if (!state.running || token !== state.token) break;
+
+      state.count += 1;
+      setStep(0);
+
+      // 等待切换间隔（带倒计时）
+      let remain = interval;
+      while (remain > 0 && state.running && token === state.token) {
+        setStatus(
+          "🚀 任务运行中 · 模式: " + MODE_LABEL[mode] +
+          " · 已处理 " + state.count + " 个 · " + remain.toFixed(1) + "s 后切换",
+          "#22c55e"
+        );
+        await sleep(100);
+        remain = Math.round((remain - 0.1) * 10) / 10;
+      }
+      if (!state.running || token !== state.token) break;
+
+      // ④ ↓ 切换到下一个作品
+      setStep(4);
+      await sleep(300);
+      setStep(0);
+    }
+  }
+
+  function stopTask() {
+    if (!state.running) {
+      toast("当前没有运行中的任务");
+      return;
+    }
+    state.running = false;
+    state.token += 1;
+    btnStart.disabled = false;
+    setStep(0);
+    setStatus("🛑 已手动停止任务", "#ef4444");
+  }
+
+  btnStart.addEventListener("click", startTask);
+  btnStop.addEventListener("click", stopTask);
+
+  /* ── 初始化 ── */
+  applyModeLayout("both");
+})();
+</script>
+</body>
+</html>
